@@ -92,9 +92,9 @@
   }
   function settingsView() {
     const hol = Object.entries(S.M.holidays || {}).sort((a, b) => a[0].localeCompare(b[0])), st = S.M.settings, live = API.mode === 'live';
-    return head('Pengaturan', 'Sumber data & aturan') + `<div class="grid2"><section class="panel"><header class="ph"><span>Sumber data</span><span class="badge ${API.mode}" style="color:var(--ink)">${live ? 'LIVE' : 'DEMO'}</span></header><div class="pb">
+    return head('Pengaturan', 'Sumber data & aturan') + `<div class="grid2"><section class="panel"><header class="ph"><span>Sumber data</span><span class="badge ${API.mode}">${live ? 'LIVE' : 'DEMO'}</span></header><div class="pb">
       <div class="chips"><button class="chip-btn${!live ? ' on' : ''}" data-act="setmode" data-mode="demo">Demo</button><button class="chip-btn${live ? ' on' : ''}" data-act="setmode" data-mode="live"${API.canLive ? '' : ' disabled'}>Live</button></div>
-      ${!API.canLive ? '<p class="hint">Mode live belum dikonfigurasi. Isi <span class="mono">API_URL</span> di js/config.js.</p>' : ''}
+      ${API.hasInvalidUrl ? '<p class="warn" style="margin-top:10px">Nilai <span class="mono">API_URL</span> di <span class="mono">js/config.js</span> bukan URL Web App yang valid (harus diawali <span class="mono">https://</span> dan berakhiran <span class="mono">/exec</span>).</p>' : (!API.canLive ? '<p class="hint" style="margin-top:10px">Mode live belum dikonfigurasi. Isi <span class="mono">API_URL</span> di js/config.js.</p>' : '')}
       ${live ? `<label class="lbl" for="keyin">Kunci akses</label><input class="in" id="keyin" type="password" autocomplete="off" placeholder="${API.hasKey() ? 'Tersimpan di perangkat ini' : 'Tempel kunci dari Apps Script'}"><div class="actions"><button class="btn pri" data-act="savekey">Simpan & muat ulang</button></div>`
         : '<p class="hint" style="margin-top:12px">Data demo fiktif, tersimpan di browser ini saja.</p><div class="actions"><button class="btn" data-act="resetdemo">Reset data demo</button></div>'}
     </div></section>
@@ -364,7 +364,7 @@
     else if (a === 'settings') go('settings');
     else if (a === 'step') nav(Number(d.step));
     else if (a === 'reload') { if (await loadAll(true)) toast('Data terbaru dimuat.'); }
-    else if (a === 'setmode') { API.setMode(d.mode); S.M = null; S.P = null; S.snapDraftDate = ''; S.activeDate = ''; S.calStart = ''; S.snapDate = ''; render(); if (await loadAll(true)) { go('settings'); toast(API.mode === 'live' ? 'Terhubung ke Apps Script.' : 'Mode demo aktif.'); } }
+    else if (a === 'setmode') { API.setMode(d.mode); S.M = null; S.P = null; S.snapDraftDate = ''; S.activeDate = ''; S.calStart = ''; S.snapDate = ''; if (API.mode === 'live' && !API.hasKey()) { go('settings'); toast('Tempel kunci akses Apps Script lalu klik Simpan & muat ulang.'); } else { render(); if (await loadAll(true)) { go('settings'); toast(API.mode === 'live' ? 'Terhubung ke Apps Script.' : 'Mode demo aktif.'); } } }
     else if (a === 'savekey') { const k = $('#keyin').value; if (!k.trim() && !API.hasKey()) return toast('Tempel kunci akses dahulu.'); if (k.trim()) API.setKey(k); S.M = null; render(); if (await loadAll(true)) { go('settings'); toast('Kunci diterima. Data live dimuat.'); } }
     else if (a === 'resetdemo') { if (await confirmBox('Reset data demo?', 'Rencana, snapshot, dan Bon demo dikembalikan ke contoh awal.', 'Reset')) { API.resetDemo(); S.calc = { items: [], stocks: {} }; S.M = null; S.activeDate = ''; S.calStart = ''; S.snapDate = ''; resetPeriod(); render(); await loadAll(true); go('settings'); toast('Data demo direset.'); } }
     else if (a === 'pickbatch') { S.sel[d.ctx].b = d.id; S.last[S.sel[d.ctx].v] = d.id; render(); }
