@@ -62,7 +62,7 @@
     $('#rail').innerHTML = railView(); $('#bar').innerHTML = barView(); $('#tabs').innerHTML = tabsView(); $('#tabs').hidden = !stepsFor(S.tool);
     document.title = (S.tool === 'home' ? '' : toolName(S.tool) + ' · ') + 'Kalkulator Bahan';
     const app = $('#app');
-    if (!S.M) { app.innerHTML = loadingView(); return; }
+    if (!S.M && S.tool !== 'settings') { app.innerHTML = loadingView(); return; }
     const views = { home: homeView, settings: settingsView, calc: [0, calcStep1, calcStep2, calcStep3], plan: [0, planStep1, planStep2, planStep3] };
     const v = views[S.tool]; app.innerHTML = (Array.isArray(v) ? v[S.step] : v)();
   }
@@ -91,21 +91,25 @@
     </section>`;
   }
   function settingsView() {
-    const hol = Object.entries(S.M.holidays || {}).sort((a, b) => a[0].localeCompare(b[0])), st = S.M.settings, live = API.mode === 'live';
+    const live = API.mode === 'live', curUrl = API.getUrl();
+    const hol = S.M ? Object.entries(S.M.holidays || {}).sort((a, b) => a[0].localeCompare(b[0])) : [], st = S.M && S.M.settings;
     return head('Pengaturan', 'Sumber data & aturan') + `<div class="grid2"><section class="panel"><header class="ph"><span>Sumber data</span><span class="badge ${API.mode}">${live ? 'LIVE' : 'DEMO'}</span></header><div class="pb">
-      <div class="chips"><button class="chip-btn${!live ? ' on' : ''}" data-act="setmode" data-mode="demo">Demo</button><button class="chip-btn${live ? ' on' : ''}" data-act="setmode" data-mode="live"${API.canLive ? '' : ' disabled'}>Live</button></div>
-      ${API.hasInvalidUrl ? '<p class="warn" style="margin-top:10px">Nilai <span class="mono">API_URL</span> di <span class="mono">js/config.js</span> bukan URL Web App yang valid (harus diawali <span class="mono">https://</span> dan berakhiran <span class="mono">/exec</span>).</p>' : (!API.canLive ? '<p class="hint" style="margin-top:10px">Mode live belum dikonfigurasi. Isi <span class="mono">API_URL</span> di js/config.js.</p>' : '')}
-      ${live ? `<label class="lbl" for="keyin">Kunci akses</label><input class="in" id="keyin" type="password" autocomplete="off" placeholder="${API.hasKey() ? 'Tersimpan di perangkat ini' : 'Tempel kunci dari Apps Script'}"><div class="actions"><button class="btn pri" data-act="savekey">Simpan & muat ulang</button></div>`
+      <div class="chips"><button class="chip-btn${!live ? ' on' : ''}" data-act="setmode" data-mode="demo">Demo</button><button class="chip-btn${live ? ' on' : ''}" data-act="setmode" data-mode="live">Live</button></div>
+      ${live ? `<label class="lbl" for="urlin">URL Web App Apps Script</label><input class="in mono" id="urlin" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(API.isValidUrl(curUrl) ? curUrl : '')}">
+        ${API.hasInvalidUrl ? '<p class="warn" style="margin-top:6px">URL di konfigurasi sebelumnya tidak valid. Tempel URL Web App berakhiran <span class="mono">/exec</span>.</p>' : '<p class="hint">Salin URL dari Deploy &gt; Web app di Google Apps Script.</p>'}
+        <label class="lbl" for="keyin">Kunci akses</label><input class="in" id="keyin" type="password" autocomplete="off" placeholder="${API.hasKey() ? 'Tersimpan di perangkat ini (kosongkan jika tetap)' : 'Tempel kunci dari Apps Script'}">
+        <div class="actions"><button class="btn pri" data-act="savekey">Simpan & hubungkan</button></div>`
         : '<p class="hint" style="margin-top:12px">Data demo fiktif, tersimpan di browser ini saja.</p><div class="actions"><button class="btn" data-act="resetdemo">Reset data demo</button></div>'}
     </div></section>
     <section class="panel"><header class="ph"><span>Aturan Bon</span></header><div class="pb">
-      <div class="lrow"><span>Lead time Bon</span><b class="num">${Number(st.lead_days)} hari kerja</b></div>
+      ${st ? `<div class="lrow"><span>Lead time Bon</span><b class="num">${Number(st.lead_days)} hari kerja</b></div>
       <div class="lrow"><span>Batas waktu</span><b class="num">${esc(st.jam_batas)}.00 WIB</b></div>
       <div class="lrow"><span>Hari kerja</span><b class="num">Senin–Sabtu</b></div>
       <div class="lrow"><span>Horizon</span><b class="num">${Number(st.horizon_minggu)} minggu</b></div>
       <details><summary>Hari libur (${hol.length})</summary>${hol.map(([d, n]) => `<div class="lrow"><span>${D.long(d)}</span><small>${esc(n)}</small></div>`).join('') || '<p class="hint">Tidak ada hari libur terdaftar.</p>'}</details>
       <details><summary>Versi data</summary><div class="lrow"><span>Master</span><b class="num">${esc(S.M.masterVersion)}</b></div><div class="lrow"><span>Rencana</span><b class="num">${S.L ? S.L.planVersion : 0}</b></div><div class="lrow"><span>Waktu server</span><b class="num">${esc(S.M.serverNow)}</b></div></details>
-      <div class="actions"><button class="btn" data-act="reload">Muat ulang data</button></div>
+      <div class="actions"><button class="btn" data-act="reload">Muat ulang data</button></div>`
+      : '<p class="hint">Data belum dimuat. Isi URL Web App dan kunci akses lalu klik <b>Simpan &amp; hubungkan</b>, atau kembali ke mode <b>Demo</b>.</p>'}
     </div></section></div>`;
   }
 
@@ -279,7 +283,7 @@
     } catch (e) {
       if (seq !== S.seq) return false;
       $('#rail').innerHTML = railView(); $('#bar').innerHTML = barView();
-      $('#app').innerHTML = `<div class="note bad"><b>Data gagal dimuat</b><p>${esc(e.message || e)}</p><div class="actions"><button class="btn pri" data-act="reload">Coba lagi</button><button class="btn" data-act="settings">Pengaturan</button></div></div>`;
+      $('#app').innerHTML = `<div class="note bad"><b>Data gagal dimuat</b><p>${esc(e.message || e)}</p><div class="actions"><button class="btn pri" data-act="reload">Coba lagi</button><button class="btn" data-act="settings">Pengaturan</button>${API.mode === 'live' ? '<button class="btn" data-act="setmode" data-mode="demo">Kembali ke Demo</button>' : ''}</div></div>`;
       return false;
     }
   }
@@ -364,8 +368,8 @@
     else if (a === 'settings') go('settings');
     else if (a === 'step') nav(Number(d.step));
     else if (a === 'reload') { if (await loadAll(true)) toast('Data terbaru dimuat.'); }
-    else if (a === 'setmode') { API.setMode(d.mode); S.M = null; S.P = null; S.snapDraftDate = ''; S.activeDate = ''; S.calStart = ''; S.snapDate = ''; if (API.mode === 'live' && !API.hasKey()) { go('settings'); toast('Tempel kunci akses Apps Script lalu klik Simpan & muat ulang.'); } else { render(); if (await loadAll(true)) { go('settings'); toast(API.mode === 'live' ? 'Terhubung ke Apps Script.' : 'Mode demo aktif.'); } } }
-    else if (a === 'savekey') { const k = $('#keyin').value; if (!k.trim() && !API.hasKey()) return toast('Tempel kunci akses dahulu.'); if (k.trim()) API.setKey(k); S.M = null; render(); if (await loadAll(true)) { go('settings'); toast('Kunci diterima. Data live dimuat.'); } }
+    else if (a === 'setmode') { API.setMode(d.mode); S.M = null; S.P = null; S.snapDraftDate = ''; S.activeDate = ''; S.calStart = ''; S.snapDate = ''; if (API.mode === 'live' && (!API.canLive || !API.hasKey())) { go('settings'); toast('Isi URL Web App dan kunci akses lalu klik Simpan & hubungkan.'); } else { render(); if (await loadAll(true)) { go('settings'); toast(API.mode === 'live' ? 'Terhubung ke Apps Script.' : 'Mode demo aktif.'); } } }
+    else if (a === 'savekey') { const u = ($('#urlin') ? $('#urlin').value : '').trim(), k = ($('#keyin') ? $('#keyin').value : '').trim(); if (!API.isValidUrl(u)) return toast('Masukkan URL Web App Apps Script yang valid (https://.../exec).'); if (!k && !API.hasKey()) return toast('Tempel kunci akses dahulu.'); API.setUrl(u); if (k) API.setKey(k); S.M = null; $('#app').innerHTML = loadingView('Menghubungkan ke Apps Script'); if (await loadAll(true)) { go('settings'); toast('Terhubung ke Apps Script. Data live dimuat.'); } }
     else if (a === 'resetdemo') { if (await confirmBox('Reset data demo?', 'Rencana, snapshot, dan Bon demo dikembalikan ke contoh awal.', 'Reset')) { API.resetDemo(); S.calc = { items: [], stocks: {} }; S.M = null; S.activeDate = ''; S.calStart = ''; S.snapDate = ''; resetPeriod(); render(); await loadAll(true); go('settings'); toast('Data demo direset.'); } }
     else if (a === 'pickbatch') { S.sel[d.ctx].b = d.id; S.last[S.sel[d.ctx].v] = d.id; render(); }
     else if (a === 'fq') { S.qty[d.ctx] = Math.max(1, (Number(S.qty[d.ctx]) || 1) + Number(d.delta)); const i = $('#qty-' + d.ctx); if (i) i.value = S.qty[d.ctx]; refreshAdd(d.ctx); }
