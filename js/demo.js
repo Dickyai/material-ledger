@@ -1,6 +1,6 @@
 // Backend tiruan di browser (data fiktif). Aturan bisnisnya mengikuti Kode.js di Apps Script.
 const Demo = (() => {
-  const KEY = 'kb-demo-v1';
+  const KEY = 'kb-demo-v2';
   const pad = n => String(n).padStart(2, '0');
   const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   const mk = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
@@ -11,9 +11,9 @@ const Demo = (() => {
   const uid = () => (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2);
 
   const BAHAN = [
-    ['BHN-001', 'Ethyl Alcohol', 160], ['BHN-002', 'EDTA'], ['BHN-003', 'Surfactant Blend'],
-    ['BHN-004', 'Calcium Chloride'], ['BHN-005', 'Gellan Gum'], ['BHN-006', 'Propylene Glycol', 215],
-    ['BHN-007', 'Isopropyl Alcohol'], ['BHN-008', 'Jasmine Extract'], ['BHN-009', 'Fragrance Oil'], ['BHN-010', 'Carrier Solvent']
+    ['BHN-001', 'Tepung Terigu', 25], ['BHN-002', 'Gula Pasir', 50], ['BHN-003', 'Mentega', 15],
+    ['BHN-004', 'Bubuk Cokelat'], ['BHN-005', 'Susu Bubuk'], ['BHN-006', 'Ragi Instan'],
+    ['BHN-007', 'Garam Halus'], ['BHN-008', 'Ekstrak Vanila']
   ];
   const DRAFT_MSG = 'Resep berstatus DRAFT. Minta administrator menandainya SIAP DIGUNAKAN.';
   const mkVar = (kode, nama, siap, sizes, frac) => ({
@@ -23,9 +23,9 @@ const Demo = (() => {
   const MASTER = {
     bahan: Object.fromEntries(BAHAN.map((b, i) => [b[0], { kode: b[0], nama: b[1], satuan: 'kg', urut: i + 1, kap: b[2] || null }])),
     varian: [
-      mkVar('AF-101', 'Air Freshener · Jasmine Tea', true, [300, 450, 800], { 'BHN-001': .06, 'BHN-002': .002, 'BHN-003': .04, 'BHN-004': .001, 'BHN-005': .008, 'BHN-006': .09, 'BHN-007': .03, 'BHN-008': .07 }),
-      mkVar('RD-201', 'Reed Diffuser · Ocean Mist', true, [120, 240], { 'BHN-001': .6, 'BHN-006': .05, 'BHN-009': .1, 'BHN-010': .2 }),
-      mkVar('HS-301', 'Hand Sanitizer Gel', false, [500], { 'BHN-001': .7, 'BHN-005': .01, 'BHN-006': .04 })
+      mkVar('RT-101', 'Roti Tawar Klasik', true, [200, 400, 600], { 'BHN-001': .55, 'BHN-002': .06, 'BHN-003': .05, 'BHN-005': .04, 'BHN-006': .012, 'BHN-007': .01 }),
+      mkVar('CK-201', 'Kue Cokelat Lapis', true, [100, 200], { 'BHN-001': .35, 'BHN-002': .2, 'BHN-003': .15, 'BHN-004': .12, 'BHN-005': .05, 'BHN-008': .01 }),
+      mkVar('BN-301', 'Bolu Vanila', false, [150], { 'BHN-001': .4, 'BHN-002': .22, 'BHN-003': .14, 'BHN-008': .015 })
     ],
     peringatan: []
   };
@@ -40,10 +40,10 @@ const Demo = (() => {
     let thu = t; while (mk(thu).getDay() !== 4) thu = add(thu, -1);
     const mon = add(thu, 4); // minggu rencana = Senin setelah snapshot Kamis
     const P = (off, kode, ukuran, n) => ({ id: uid(), tanggal: work(add(mon, off)), kode_varian: kode, ukuran_batch: ukuran, jumlah_batch: n, status: 'RENCANA', versi: 1, diubah_pada: stamp, batch_aktual: '', catatan: '' });
-    const stock = { 'BHN-001': 120, 'BHN-002': 3, 'BHN-003': 90, 'BHN-004': 1.2, 'BHN-005': 12, 'BHN-006': 150, 'BHN-007': 70, 'BHN-008': 100, 'BHN-009': 40, 'BHN-010': 80 };
+    const stock = { 'BHN-001': 280, 'BHN-002': 45, 'BHN-003': 30, 'BHN-004': 18, 'BHN-005': 25, 'BHN-006': 6, 'BHN-007': 8, 'BHN-008': 5 };
     return {
       planVersion: 1, bons: [],
-      production: [P(0, 'AF-101', '800 kg', 1), P(2, 'RD-201', '240 kg', 1), P(4, 'AF-101', '450 kg', 2), P(7, 'RD-201', '120 kg', 2), P(10, 'AF-101', '300 kg', 3)],
+      production: [P(0, 'RT-101', '600 kg', 1), P(2, 'CK-201', '200 kg', 1), P(4, 'RT-101', '400 kg', 2), P(7, 'CK-201', '100 kg', 2), P(10, 'RT-101', '200 kg', 3)],
       snapshots: Object.entries(stock).map(([k, v]) => ({ tanggal: thu, kode_bahan: k, jumlah: v, dicatat_oleh: 'demo', dicatat_pada: stamp }))
     };
   }
